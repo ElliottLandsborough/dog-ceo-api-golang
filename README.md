@@ -1,5 +1,6 @@
 # dog.ceo golang lambda function
 
+[![Go](https://github.com/ElliottLandsborough/dog-ceo-api-golang/actions/workflows/go.yml/badge.svg?branch=main)](https://github.com/ElliottLandsborough/dog-ceo-api-golang/actions/workflows/go.yml)
 [![codecov](https://codecov.io/gh/ElliottLandsborough/dog-ceo-api-golang/branch/main/graph/badge.svg)](https://codecov.io/gh/ElliottLandsborough/dog-ceo-api-golang)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Go](https://img.shields.io/badge/Go-1.27-success.svg)](https://go.dev/)
