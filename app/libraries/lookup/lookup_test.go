@@ -1,6 +1,7 @@
 package lookup
 
 import (
+	"context"
 	"errors"
 	"reflect"
 	"testing"
@@ -43,7 +44,7 @@ func TestBreedImages(t *testing.T) {
 		{map[string]string{"breed1": "nope", "breed2": "afghan"}, nil, breed.ErrMainBreedNotFound},
 	}
 	for _, c := range cases {
-		got, err := BreedImages(testBucket(), "bucket", "cdn/", c.params)
+		got, err := BreedImages(context.Background(), testBucket(), "bucket", "cdn/", c.params)
 		if !errors.Is(err, c.err) {
 			t.Errorf("%v: err = %v, want %v", c.params, err, c.err)
 		}
@@ -57,7 +58,7 @@ func TestBreedImagesReturnsS3Errors(t *testing.T) {
 	bucket := testBucket()
 	bucket.Err = errors.New("access denied")
 
-	_, err := BreedImages(bucket, "bucket", "cdn/", map[string]string{"breed1": "hound"})
+	_, err := BreedImages(context.Background(), bucket, "bucket", "cdn/", map[string]string{"breed1": "hound"})
 	if err == nil || errors.Is(err, breed.ErrMainBreedNotFound) {
 		t.Fatalf("err = %v, want the S3 error", err)
 	}
@@ -68,7 +69,7 @@ func TestBreedImagesReturnsS3ErrorsWhileListingImages(t *testing.T) {
 	bucket.Err = errors.New("slow down")
 	bucket.FailAfter = 3 // the folder listing (3 pages of 2) succeeds
 
-	_, err := BreedImages(bucket, "bucket", "cdn/", map[string]string{"breed1": "hound"})
+	_, err := BreedImages(context.Background(), bucket, "bucket", "cdn/", map[string]string{"breed1": "hound"})
 	if err == nil || errors.Is(err, breed.ErrMainBreedNotFound) {
 		t.Fatalf("err = %v, want the S3 error", err)
 	}

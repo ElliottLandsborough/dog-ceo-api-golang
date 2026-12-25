@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"reflect"
@@ -20,7 +21,7 @@ func request(params map[string]string) events.APIGatewayProxyRequest {
 func call(t *testing.T, bucket *awstest.Bucket, params map[string]string) (int, map[string]any) {
 	t.Helper()
 	h := handler{svc: bucket, bucket: "bucket", cdnPrefix: "https://images.dog.ceo/breeds/"}
-	res, err := h.handle(request(params))
+	res, err := h.handle(context.Background(), request(params))
 	if err != nil {
 		t.Fatalf("handler returned an error: %v", err)
 	}

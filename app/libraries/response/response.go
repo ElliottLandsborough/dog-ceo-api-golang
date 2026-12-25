@@ -21,7 +21,7 @@ func jsonResponse(statusCode int, json string) events.APIGatewayProxyResponse {
 
 // BreedResponseOneDimensional returns a json response
 func BreedResponseOneDimensional(data []string) events.APIGatewayProxyResponse {
-	successData := map[string]interface{}{
+	successData := map[string]any{
 		"status":  "success",
 		"message": data,
 	}
@@ -33,7 +33,7 @@ func BreedResponseOneDimensional(data []string) events.APIGatewayProxyResponse {
 
 // BreedResponseTwoDimensional returns a json response
 func BreedResponseTwoDimensional(data map[string][]string) events.APIGatewayProxyResponse {
-	successData := map[string]interface{}{
+	successData := map[string]any{
 		"status":  "success",
 		"message": data,
 	}
@@ -45,7 +45,7 @@ func BreedResponseTwoDimensional(data map[string][]string) events.APIGatewayProx
 
 // ImageResponseOneDimensional returns a json response
 func ImageResponseOneDimensional(data []string) events.APIGatewayProxyResponse {
-	successData := map[string]interface{}{
+	successData := map[string]any{
 		"status":  "success",
 		"message": data,
 	}
@@ -58,7 +58,7 @@ func ImageResponseOneDimensional(data []string) events.APIGatewayProxyResponse {
 // ErrorResponse returns the API's error JSON:
 // {"status":"error","message":"...","code":404}.
 func ErrorResponse(statusCode int, message string) events.APIGatewayProxyResponse {
-	errorData := map[string]interface{}{
+	errorData := map[string]any{
 		"status":  "error",
 		"message": message,
 		"code":    statusCode,

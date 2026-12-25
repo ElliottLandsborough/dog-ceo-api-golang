@@ -2,10 +2,9 @@ package lib
 
 import (
 	"errors"
-	"math/rand"
+	"math/rand/v2"
 	"strconv"
 	"strings"
-	"time"
 )
 
 // MaxCount is the most images or breeds a {count} route returns.
@@ -77,11 +76,7 @@ func sliceContainsString(a []string, x string) bool {
 // GetRandomItemFromSliceString gets a random item from a slice of strings.
 // The slice must not be empty.
 func GetRandomItemFromSliceString(slice []string) string {
-	// initialize global pseudo random generator
-	rand.Seed(time.Now().Unix())
-
-	// pick random string from slice
-	return slice[rand.Intn(len(slice))]
+	return slice[rand.IntN(len(slice))]
 }
 
 // ListAllBreeds gets all breeds (master and sub)
@@ -181,10 +176,6 @@ func stringSlicesAreEqual(a, b []string) bool {
 }
 
 func shuffleSlice(slice []string) []string {
-	// initialize global pseudo random generator
-	rand.Seed(time.Now().Unix())
-
-	// shuffle the items
 	rand.Shuffle(len(slice), func(i, j int) {
 		slice[i], slice[j] = slice[j], slice[i]
 	})

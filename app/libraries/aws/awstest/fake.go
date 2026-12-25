@@ -2,21 +2,20 @@
 package awstest
 
 import (
+	"context"
 	"sort"
 	"strconv"
 	"strings"
 
-	"github.com/aws/aws-sdk-go/aws"
-	"github.com/aws/aws-sdk-go/service/s3"
-	"github.com/aws/aws-sdk-go/service/s3/s3iface"
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 )
 
 // Bucket is an in-memory S3 bucket that answers ListObjectsV2 like S3 does:
 // it filters by prefix, groups keys into common prefixes by delimiter, and
 // splits the results into pages of PageSize entries.
 type Bucket struct {
-	s3iface.S3API
-
 	Keys      []string
 	PageSize  int   // entries per page; 0 means 1000
 	Err       error // returned by calls when set
@@ -25,14 +24,14 @@ type Bucket struct {
 }
 
 // ListObjectsV2 lists the bucket's keys.
-func (b *Bucket) ListObjectsV2(input *s3.ListObjectsV2Input) (*s3.ListObjectsV2Output, error) {
+func (b *Bucket) ListObjectsV2(ctx context.Context, input *s3.ListObjectsV2Input, _ ...func(*s3.Options)) (*s3.ListObjectsV2Output, error) {
 	b.Calls++
 	if b.Err != nil && b.Calls > b.FailAfter {
 		return nil, b.Err
 	}
 
-	prefix := aws.StringValue(input.Prefix)
-	delimiter := aws.StringValue(input.Delimiter)
+	prefix := aws.ToString(input.Prefix)
+	delimiter := aws.ToString(input.Delimiter)
 
 	// Each entry is a key, or a common prefix ending in the delimiter.
 	seen := map[string]bool{}
@@ -55,7 +54,7 @@ func (b *Bucket) ListObjectsV2(input *s3.ListObjectsV2Input) (*s3.ListObjectsV2O
 	sort.Strings(entries)
 
 	start := 0
-	if token := aws.StringValue(input.ContinuationToken); token != "" {
+	if token := aws.ToString(input.ContinuationToken); token != "" {
 		start, _ = strconv.Atoi(token)
 	}
 	size := b.PageSize
@@ -70,9 +69,9 @@ func (b *Bucket) ListObjectsV2(input *s3.ListObjectsV2Input) (*s3.ListObjectsV2O
 	}
 	for _, entry := range entries[start:end] {
 		if delimiter != "" && strings.HasSuffix(entry, delimiter) {
-			output.CommonPrefixes = append(output.CommonPrefixes, &s3.CommonPrefix{Prefix: aws.String(entry)})
+			output.CommonPrefixes = append(output.CommonPrefixes, types.CommonPrefix{Prefix: aws.String(entry)})
 		} else {
-			output.Contents = append(output.Contents, &s3.Object{Key: aws.String(entry)})
+			output.Contents = append(output.Contents, types.Object{Key: aws.String(entry)})
 		}
 	}
 
