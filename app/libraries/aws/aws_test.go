@@ -1,11 +1,6 @@
 package lib
 
 import (
-	"bytes"
-	"fmt"
-	"io/ioutil"
-	"net/http"
-	"net/http/httptest"
 	"reflect"
 	"testing"
 
@@ -13,25 +8,6 @@ import (
 	"github.com/aws/aws-sdk-go/service/s3/s3iface"
 	"github.com/stretchr/testify/assert"
 )
-
-type ObjectStore struct {
-	Client s3iface.S3API
-	URL    string
-}
-
-func (svc ObjectStore) GetObject(in *s3.GetObjectInput) (*s3.GetObjectOutput, error) {
-
-	return svc.Client.GetObject(in)
-}
-
-type mockGetObject struct {
-	s3iface.S3API
-	Resp s3.GetObjectOutput
-}
-
-func (m mockGetObject) GetObject(in *s3.GetObjectInput) (*s3.GetObjectOutput, error) {
-	return &m.Resp, nil
-}
 
 func TestS3svc(t *testing.T) {
 	svc, _ := S3svc("fsdfsadfas")
@@ -42,47 +18,10 @@ func TestS3svc(t *testing.T) {
 	assert.Equal(t, expected, got)
 }
 
-func TestObjectInputGen(t *testing.T) {
-	result := ObjectInputGen("bucket", "key")
-
-	assert.Equal(t, "*s3.GetObjectInput", reflect.TypeOf(result).String())
-}
-
 func TestObjectsV2InputGen(t *testing.T) {
 	result := ObjectsV2InputGen("bucket", "delimeter", "prefix")
 
 	assert.Equal(t, "*s3.ListObjectsV2Input", reflect.TypeOf(result).String())
-}
-
-func TestGetObjectContents(t *testing.T) {
-	// Create mock receiver
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintln(w, "Hello, client")
-	}))
-	defer ts.Close()
-
-	expected := "hello world"
-
-	// r type is io.ReadCloser
-	r := ioutil.NopCloser(bytes.NewReader([]byte(expected)))
-
-	// mock svc
-	svc := ObjectStore{
-		Client: mockGetObject{Resp: s3.GetObjectOutput{Body: r}},
-		URL:    ts.URL,
-	}
-
-	input := ObjectInputGen("foo", "bar")
-
-	resp, err := svc.GetObject(input)
-
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	got := GetObjectContents(resp)
-
-	assert.Equal(t, expected, got)
 }
 
 func TestPrefixesToSlice(t *testing.T) {

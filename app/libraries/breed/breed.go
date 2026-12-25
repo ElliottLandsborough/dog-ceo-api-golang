@@ -1,13 +1,10 @@
 package lib
 
 import (
-	"encoding/json"
 	"math/rand"
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/ghodss/yaml"
 )
 
 // sliceContainsString checks if a string exists in a slice of strings
@@ -168,26 +165,6 @@ func ListAnyBreedMultiImageRandom(slice []string, count string) []string {
 	}
 
 	return getMultipleRandomItemsFromSliceString(slice, i)
-}
-
-// GenerateBreedYamlKey generates the breeds yaml key
-func GenerateBreedYamlKey(breed string) string {
-	return "breed-info/" + breed + ".yaml"
-}
-
-// ParseYamlToJSON takes a yaml string, returns a JSON string
-func ParseYamlToJSON(yamlString string) string {
-
-	data, err := yaml.YAMLToJSON([]byte(yamlString))
-	if err != nil {
-		errorMap := map[string]string{
-			"error": err.Error(),
-		}
-		errorJSON, _ := json.Marshal(errorMap)
-		return string(errorJSON)
-	}
-
-	return string(data)
 }
 
 // GetBreedFromPathParams returns a breed string based on breed path params array

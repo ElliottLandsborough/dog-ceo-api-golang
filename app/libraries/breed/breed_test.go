@@ -94,29 +94,6 @@ func TestListAnyBreedMultiImageRandom(t *testing.T) {
 	assert.Equal(t, 1, len(result2))
 }
 
-func TestGenerateBreedYamlKey(t *testing.T) {
-	str := GenerateBreedYamlKey("testbreedname")
-	good := "breed-info/testbreedname.yaml"
-
-	assert.Equal(t, good, str)
-}
-
-func TestParseYamlToJSON(t *testing.T) {
-	yaml := `item:
-  - subkey1: "string1"
-  - subkey2: "string2"`
-	result := ParseYamlToJSON(yaml)
-	expected := `{"item":[{"subkey1":"string1"},{"subkey2":"string2"}]}`
-
-	assert.Equal(t, expected, result)
-
-	invalidYAML := "!&^%#-"
-	result2 := ParseYamlToJSON(invalidYAML)
-	expected2 := `{"error":"yaml: did not find expected whitespace or line break"}`
-
-	assert.Equal(t, expected2, result2)
-}
-
 func TestPrependStringToAllSliceStrings(t *testing.T) {
 	images := []string{"image1.jpg", "image2.jpg"}
 	prefix := "http://website.com"

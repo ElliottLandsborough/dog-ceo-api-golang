@@ -50,38 +50,3 @@ func ImageResponseOneDimensional(data []string) events.APIGatewayProxyResponse {
 
 	return jsonResponse(200, string(resultJSON))
 }
-
-// InfoResponseFromString returns a json response
-func InfoResponseFromString(data string) events.APIGatewayProxyResponse {
-	byt := []byte(data)
-
-	var dat map[string]interface{}
-
-	if err := json.Unmarshal(byt, &dat); err != nil {
-		fail := map[string]interface{}{
-			"status":  "error",
-			"message": "data is badly formatted",
-		}
-		failJSON, _ := json.Marshal(fail)
-		return jsonResponse(500, string(failJSON))
-	}
-
-	successData := map[string]interface{}{
-		"status":  "success",
-		"message": dat,
-	}
-
-	resultJSON, _ := json.Marshal(successData)
-
-	return jsonResponse(200, string(resultJSON))
-}
-
-// KeyNotFoundErrorResponse is what happens when a breed doesnt exist
-func KeyNotFoundErrorResponse() events.APIGatewayProxyResponse {
-	fail := map[string]interface{}{
-		"status":  "error",
-		"message": "Breed not found.",
-	}
-	failJSON, _ := json.Marshal(fail)
-	return jsonResponse(404, string(failJSON))
-}
