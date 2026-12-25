@@ -1,6 +1,5 @@
 # dog.ceo golang lambda function
 
-[![CircleCI](https://dl.circleci.com/status-badge/img/circleci/AE794oGvVf6X3TA8Q3K9s/bYUpPd4Cc9ATboVrnJhRf/tree/main.svg?style=svg&circle-token=f466b05680041172041bf3f65dd74246cdbb49d1)](https://dl.circleci.com/status-badge/redirect/circleci/AE794oGvVf6X3TA8Q3K9s/bYUpPd4Cc9ATboVrnJhRf/tree/main)
 [![codecov](https://codecov.io/gh/ElliottLandsborough/dog-ceo-api-golang/branch/main/graph/badge.svg)](https://codecov.io/gh/ElliottLandsborough/dog-ceo-api-golang)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Go](https://img.shields.io/badge/Go-1.27-success.svg)](https://go.dev/)
@@ -140,6 +139,5 @@ curl -XPOST localhost:9000/2015-03-31/functions/function/invocations \
 
 ## CI
 
-GitHub Actions (`.github/workflows/go.yml`) and CircleCI
-(`.circleci/config.yml`) both lint, test and compile on every push.
-GitHub Actions also uploads the coverage to Codecov.
+GitHub Actions (`.github/workflows/go.yml`) lints, tests and compiles on
+every push and pull request, then uploads the coverage to Codecov.
