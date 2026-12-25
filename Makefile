@@ -4,12 +4,7 @@ ifeq ("$(ENVIRONMENT)","production")
 endif
 
 compile:
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags lambda.norpc -o bin/allBreeds/bootstrap ./app/controllers/allBreeds
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags lambda.norpc -o bin/anyBreedMultiImageRandom/bootstrap ./app/controllers/anyBreedMultiImageRandom
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags lambda.norpc -o bin/breedImageRandom/bootstrap ./app/controllers/breedImageRandom
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags lambda.norpc -o bin/breedImages/bootstrap ./app/controllers/breedImages
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags lambda.norpc -o bin/masterBreeds/bootstrap ./app/controllers/masterBreeds
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags lambda.norpc -o bin/subBreeds/bootstrap ./app/controllers/subBreeds
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags lambda.norpc -o bin/api/bootstrap ./app/controllers/api
 
 deps:
 	go mod download
@@ -18,12 +13,7 @@ test:
 	go test -v ./... -race -coverprofile=coverage.txt -covermode=atomic
 
 clean:
-	rm -rf ./bin/allBreeds
-	rm -rf ./bin/anyBreedMultiImageRandom
-	rm -rf ./bin/breedImageRandom
-	rm -rf ./bin/breedImages
-	rm -rf ./bin/masterBreeds
-	rm -rf ./bin/subBreeds
+	rm -rf ./bin/api
 
 start:
 	sam local start-api

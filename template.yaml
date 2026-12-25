@@ -7,174 +7,31 @@ Description: >
 
 Globals:
   Function:
-    Timeout: 5
+    # A cold start lists the whole image bucket (about 20 pages of 1000
+    # keys) before answering, so allow more than the usual few seconds.
+    Timeout: 15
 
 Resources:
-  listAllBreeds:
+  # One function serves every route; app/libraries/api does the routing and
+  # answers unknown paths and methods with the API's JSON errors.
+  api:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: bin/allBreeds/
+      CodeUri: bin/api/
       Handler: bootstrap
       Runtime: provided.al2023
       Role: arn:aws:iam::633322954385:role/dog-ceo-api-golang-dev-sam
       Events:
-        CatchAll:
+        Root:
           Type: Api
           Properties:
-            Path: /breeds/list/all
-            Method: GET
-      Environment:
-        Variables:
-          IMAGE_BUCKET_NAME: "dog-ceo-stanford-files"
-          FILE_BUCKET_NAME: "dog-ceo-api-static-content-dev"
-          BUCKET_REGION: "eu-west-1"
-          CDN_DOMAIN_PREFIX: "https://images.dog.ceo/breeds/"
-  listMasterBreeds:
-    Type: AWS::Serverless::Function
-    Properties:
-      CodeUri: bin/masterBreeds/
-      Handler: bootstrap
-      Runtime: provided.al2023
-      Role: arn:aws:iam::633322954385:role/dog-ceo-api-golang-dev-sam
-      Events:
-        CatchAll:
+            Path: /
+            Method: ANY
+        Everything:
           Type: Api
           Properties:
-            Path: /breeds/list
-            Method: GET
-      Environment:
-        Variables:
-          IMAGE_BUCKET_NAME: "dog-ceo-stanford-files"
-          FILE_BUCKET_NAME: "dog-ceo-api-static-content-dev"
-          BUCKET_REGION: "eu-west-1"
-          CDN_DOMAIN_PREFIX: "https://images.dog.ceo/breeds/"
-  listSubBreeds:
-    Type: AWS::Serverless::Function
-    Properties:
-      CodeUri: bin/subBreeds/
-      Handler: bootstrap
-      Runtime: provided.al2023
-      Role: arn:aws:iam::633322954385:role/dog-ceo-api-golang-dev-sam
-      Events:
-        CatchAll:
-          Type: Api
-          Properties:
-            Path: /breed/{breed1}/list
-            Method: GET
-      Environment:
-        Variables:
-          IMAGE_BUCKET_NAME: "dog-ceo-stanford-files"
-          FILE_BUCKET_NAME: "dog-ceo-api-static-content-dev"
-          BUCKET_REGION: "eu-west-1"
-          CDN_DOMAIN_PREFIX: "https://images.dog.ceo/breeds/"
-  listMasterBreedImages:
-    Type: AWS::Serverless::Function
-    Properties:
-      CodeUri: bin/breedImages/
-      Handler: bootstrap
-      Runtime: provided.al2023
-      Role: arn:aws:iam::633322954385:role/dog-ceo-api-golang-dev-sam
-      Events:
-        CatchAll:
-          Type: Api
-          Properties:
-            Path: /breed/{breed1}/images
-            Method: GET
-      Environment:
-        Variables:
-          IMAGE_BUCKET_NAME: "dog-ceo-stanford-files"
-          FILE_BUCKET_NAME: "dog-ceo-api-static-content-dev"
-          BUCKET_REGION: "eu-west-1"
-          CDN_DOMAIN_PREFIX: "https://images.dog.ceo/breeds/"
-  listSubBreedImages:
-    Type: AWS::Serverless::Function
-    Properties:
-      CodeUri: bin/breedImages/
-      Handler: bootstrap
-      Runtime: provided.al2023
-      Role: arn:aws:iam::633322954385:role/dog-ceo-api-golang-dev-sam
-      Events:
-        CatchAll:
-          Type: Api
-          Properties:
-            Path: /breed/{breed1}/{breed2}/images
-            Method: GET
-      Environment:
-        Variables:
-          IMAGE_BUCKET_NAME: "dog-ceo-stanford-files"
-          FILE_BUCKET_NAME: "dog-ceo-api-static-content-dev"
-          BUCKET_REGION: "eu-west-1"
-          CDN_DOMAIN_PREFIX: "https://images.dog.ceo/breeds/"
-  listMasterBreedImageRandom:
-    Type: AWS::Serverless::Function
-    Properties:
-      CodeUri: bin/breedImageRandom/
-      Handler: bootstrap
-      Runtime: provided.al2023
-      Role: arn:aws:iam::633322954385:role/dog-ceo-api-golang-dev-sam
-      Events:
-        CatchAll:
-          Type: Api
-          Properties:
-            Path: /breed/{breed1}/images/random
-            Method: GET
-      Environment:
-        Variables:
-          IMAGE_BUCKET_NAME: "dog-ceo-stanford-files"
-          FILE_BUCKET_NAME: "dog-ceo-api-static-content-dev"
-          BUCKET_REGION: "eu-west-1"
-          CDN_DOMAIN_PREFIX: "https://images.dog.ceo/breeds/"
-  listSubBreedImageRandom:
-    Type: AWS::Serverless::Function
-    Properties:
-      CodeUri: bin/breedImageRandom/
-      Handler: bootstrap
-      Runtime: provided.al2023
-      Role: arn:aws:iam::633322954385:role/dog-ceo-api-golang-dev-sam
-      Events:
-        CatchAll:
-          Type: Api
-          Properties:
-            Path: /breed/{breed1}/{breed2}/images/random
-            Method: GET
-      Environment:
-        Variables:
-          IMAGE_BUCKET_NAME: "dog-ceo-stanford-files"
-          FILE_BUCKET_NAME: "dog-ceo-api-static-content-dev"
-          BUCKET_REGION: "eu-west-1"
-          CDN_DOMAIN_PREFIX: "https://images.dog.ceo/breeds/"
-  listAnyBreedImageRandom:
-    Type: AWS::Serverless::Function
-    Properties:
-      CodeUri: bin/anyBreedMultiImageRandom/
-      Handler: bootstrap
-      Runtime: provided.al2023
-      Role: arn:aws:iam::633322954385:role/dog-ceo-api-golang-dev-sam
-      Events:
-        CatchAll:
-          Type: Api
-          Properties:
-            Path: /breeds/image/random
-            Method: GET
-      Environment:
-        Variables:
-          IMAGE_BUCKET_NAME: "dog-ceo-stanford-files"
-          FILE_BUCKET_NAME: "dog-ceo-api-static-content-dev"
-          BUCKET_REGION: "eu-west-1"
-          CDN_DOMAIN_PREFIX: "https://images.dog.ceo/breeds/"
-  listAnyBreedMultiImageRandom:
-    Type: AWS::Serverless::Function
-    Properties:
-      CodeUri: bin/anyBreedMultiImageRandom/
-      Handler: bootstrap
-      Runtime: provided.al2023
-      Role: arn:aws:iam::633322954385:role/dog-ceo-api-golang-dev-sam
-      Events:
-        CatchAll:
-          Type: Api
-          Properties:
-            Path: /breeds/image/random/{count}
-            Method: GET
+            Path: /{proxy+}
+            Method: ANY
       Environment:
         Variables:
           IMAGE_BUCKET_NAME: "dog-ceo-stanford-files"
