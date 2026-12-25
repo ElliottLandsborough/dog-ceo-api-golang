@@ -1,12 +1,14 @@
 package lib
 
 import (
+	"errors"
 	"reflect"
 	"testing"
 
 	"github.com/aws/aws-sdk-go/service/s3"
-	"github.com/aws/aws-sdk-go/service/s3/s3iface"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/ElliottLandsborough/dog-ceo-api-golang/app/libraries/aws/awstest"
 )
 
 func TestS3svc(t *testing.T) {
@@ -70,43 +72,43 @@ func TestObjectsToSlice(t *testing.T) {
 	assert.Equal(t, expected, ObjectsToSlice(output))
 }
 
-// Define a mock struct to be used in your unit tests of myFunc.
-type mockS3Client struct {
-	s3iface.S3API
-}
-
-// Example from https://godoc.org/github.com/aws/aws-sdk-go/service/s3/s3iface
-func (m *mockS3Client) ListObjectsV2(input *s3.ListObjectsV2Input) (*s3.ListObjectsV2Output, error) {
-	bucketName := "testBucket"
-	expectedKey1 := "breed-name/image1.jpg"
-	expectedKey2 := "breed-name/image2.jpg"
-
-	// mock response/functionality
-	output := &s3.ListObjectsV2Output{
-		Name: &bucketName,
-		Contents: []*s3.Object{
-			{
-				Key: &expectedKey1,
-			},
-			{
-				Key: &expectedKey2,
-			},
-		},
+func TestListObjectsFollowsPages(t *testing.T) {
+	bucket := &awstest.Bucket{
+		Keys:     []string{"hound-afghan/1.jpg", "hound-afghan/2.jpg", "hound-basset/1.jpg", "pug/1.jpg", "pug/2.jpg"},
+		PageSize: 2,
 	}
 
-	return output, nil
+	prefixes, keys, err := ListObjects(bucket, "testBucket", "/", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"hound-afghan", "hound-basset", "pug"}; !reflect.DeepEqual(prefixes, want) {
+		t.Errorf("prefixes = %v, want %v", prefixes, want)
+	}
+	if len(keys) != 0 {
+		t.Errorf("keys = %v, want none", keys)
+	}
+	if bucket.Calls != 2 {
+		t.Errorf("calls = %d, want 2 pages", bucket.Calls)
+	}
+
+	bucket.Calls = 0
+	_, keys, err = ListObjects(bucket, "testBucket", "", "hound-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"hound-afghan/1.jpg", "hound-afghan/2.jpg", "hound-basset/1.jpg"}; !reflect.DeepEqual(keys, want) {
+		t.Errorf("keys = %v, want %v", keys, want)
+	}
+	if bucket.Calls != 2 {
+		t.Errorf("calls = %d, want 2 pages", bucket.Calls)
+	}
 }
 
-func TestGetObjectsByDelimeterAndPrefix(t *testing.T) {
-	// test bad bucket response
-	svc1, _ := S3svc("eu-west-1")
-	result1 := GetObjectsByDelimeterAndPrefix(svc1, "testBucket", "", "breed-name")
-	output1 := &s3.ListObjectsV2Output{}
-	assert.Equal(t, output1, result1)
+func TestListObjectsReturnsErrors(t *testing.T) {
+	bucket := &awstest.Bucket{Err: errors.New("access denied")}
 
-	// test good bucket response
-	svc2 := &mockS3Client{}
-	result2 := GetObjectsByDelimeterAndPrefix(svc2, "testBucket", "", "breed-name")
-	slice := ObjectsToSlice(result2)
-	assert.Equal(t, []string{"breed-name/image1.jpg", "breed-name/image2.jpg"}, slice)
+	if _, _, err := ListObjects(bucket, "testBucket", "/", ""); err == nil {
+		t.Fatal("want an error, got nil")
+	}
 }

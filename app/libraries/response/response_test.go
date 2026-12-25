@@ -1,10 +1,14 @@
 package lib
 
 import (
+	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/stretchr/testify/assert"
+
+	breed "github.com/ElliottLandsborough/dog-ceo-api-golang/app/libraries/breed"
 )
 
 func TestJsonResponse(t *testing.T) {
@@ -78,4 +82,26 @@ func TestImageResponseOneDimensional(t *testing.T) {
 	expectedJSON := `{"message":["string1","string2","string3","string4","string5"],"status":"success"}`
 
 	assert.Equal(t, expectedJSON, result.Body)
+}
+
+func TestErrorResponse(t *testing.T) {
+	result := ErrorResponse(404, "Breed not found (main breed does not exist)")
+
+	assert.Equal(t, 404, result.StatusCode)
+	assert.Equal(t, `{"code":404,"message":"Breed not found (main breed does not exist)","status":"error"}`, result.Body)
+}
+
+func TestFromError(t *testing.T) {
+	main := FromError(fmt.Errorf("looking up hound: %w", breed.ErrMainBreedNotFound))
+	assert.Equal(t, 404, main.StatusCode)
+	assert.Contains(t, main.Body, `"message":"Breed not found (main breed does not exist)"`)
+
+	sub := FromError(breed.ErrSubBreedNotFound)
+	assert.Equal(t, 404, sub.StatusCode)
+	assert.Contains(t, sub.Body, `"message":"Breed not found (sub breed does not exist)"`)
+
+	other := FromError(errors.New("access denied"))
+	assert.Equal(t, 500, other.StatusCode)
+	assert.Contains(t, other.Body, `"message":"Internal server error"`)
+	assert.NotContains(t, other.Body, "access denied")
 }

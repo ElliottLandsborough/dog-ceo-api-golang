@@ -1,27 +1,42 @@
 package main
 
 import (
+	"log"
 	"os"
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/aws/aws-lambda-go/lambda"
+	"github.com/aws/aws-sdk-go/service/s3/s3iface"
 
 	aws "github.com/ElliottLandsborough/dog-ceo-api-golang/app/libraries/aws"
 	breed "github.com/ElliottLandsborough/dog-ceo-api-golang/app/libraries/breed"
+	lookup "github.com/ElliottLandsborough/dog-ceo-api-golang/app/libraries/lookup"
 	response "github.com/ElliottLandsborough/dog-ceo-api-golang/app/libraries/response"
 )
 
-func handler(request events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
-	region := os.Getenv("BUCKET_REGION")
-	svc, _ := aws.S3svc(region)
-	bucket := os.Getenv("IMAGE_BUCKET_NAME")
+// handler answers requests using an S3 client made once, when the Lambda starts.
+type handler struct {
+	svc       s3iface.S3API
+	bucket    string
+	cdnPrefix string
+}
 
-	slice := aws.PrefixesToSlice(aws.GetObjectsByDelimeterAndPrefix(svc, bucket, "/", ""))
-	result := breed.ListAllBreeds(slice)
+// handle answers GET /breeds/list/all.
+func (h handler) handle(request events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
+	folders, err := lookup.Folders(h.svc, h.bucket)
+	if err != nil {
+		return response.FromError(err), nil
+	}
 
-	return response.BreedResponseTwoDimensional(result), nil
+	return response.BreedResponseTwoDimensional(breed.ListAllBreeds(folders)), nil
 }
 
 func main() {
-	lambda.Start(handler)
+	svc, err := aws.S3svc(os.Getenv("BUCKET_REGION"))
+	if err != nil {
+		log.Fatalf("creating the S3 client: %v", err)
+	}
+
+	h := handler{svc: svc, bucket: os.Getenv("IMAGE_BUCKET_NAME"), cdnPrefix: os.Getenv("CDN_DOMAIN_PREFIX")}
+	lambda.Start(h.handle)
 }

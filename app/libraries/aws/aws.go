@@ -20,13 +20,15 @@ func S3svc(region string) (s3iface.S3API, error) {
 	return svc, err
 }
 
-// ObjectsV2InputGen generates a ListObjectsV2Input to be input into s3
+// ObjectsV2InputGen generates a ListObjectsV2Input to be input into s3.
+// S3 returns at most 1000 keys per call whatever MaxKeys says, so callers
+// page through the results with ListObjects.
 func ObjectsV2InputGen(bucket string, delimeter string, prefix string) *s3.ListObjectsV2Input {
 	input := &s3.ListObjectsV2Input{
 		Bucket:    aws.String(bucket),
 		Delimiter: aws.String(delimeter),
 		Prefix:    aws.String(prefix),
-		MaxKeys:   aws.Int64(1000000),
+		MaxKeys:   aws.Int64(1000),
 	}
 
 	return input
@@ -58,10 +60,24 @@ func ObjectsToSlice(response *s3.ListObjectsV2Output) []string {
 	return objects
 }
 
-// GetObjectsByDelimeterAndPrefix gets objects from s3 which start with string
-func GetObjectsByDelimeterAndPrefix(svc s3iface.S3API, bucket string, delimeter string, prefix string) *s3.ListObjectsV2Output {
-	input := ObjectsV2InputGen(bucket, delimeter, prefix)
-	objects, _ := svc.ListObjectsV2(input)
+// ListObjects lists every object under prefix, following S3's pages, and
+// returns the common prefixes (folders, when delimiter is "/") and the keys.
+func ListObjects(svc s3iface.S3API, bucket string, delimiter string, prefix string) (prefixes []string, keys []string, err error) {
+	input := ObjectsV2InputGen(bucket, delimiter, prefix)
 
-	return objects
+	for {
+		output, err := svc.ListObjectsV2(input)
+		if err != nil {
+			return nil, nil, err
+		}
+
+		prefixes = append(prefixes, PrefixesToSlice(output)...)
+		keys = append(keys, ObjectsToSlice(output)...)
+
+		if !aws.BoolValue(output.IsTruncated) || output.NextContinuationToken == nil {
+			return prefixes, keys, nil
+		}
+
+		input.ContinuationToken = output.NextContinuationToken
+	}
 }

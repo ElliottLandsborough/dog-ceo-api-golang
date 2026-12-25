@@ -1,11 +1,68 @@
 package lib
 
 import (
+	"errors"
 	"math/rand"
 	"strconv"
 	"strings"
 	"time"
 )
+
+// MaxCount is the most images or breeds a {count} route returns.
+const MaxCount = 1000
+
+// Errors for breeds that do not exist. The response package turns them into
+// the API's 404 messages.
+var (
+	ErrMainBreedNotFound = errors.New("Breed not found (main breed does not exist)")
+	ErrSubBreedNotFound  = errors.New("Breed not found (sub breed does not exist)")
+)
+
+// NormaliseBreed lowercases a breed or sub-breed name from the URL. Names are
+// letters a-z only; anything else is reported as not ok.
+func NormaliseBreed(name string) (string, bool) {
+	name = strings.ToLower(name)
+	if name == "" {
+		return "", false
+	}
+	for _, c := range name {
+		if c < 'a' || c > 'z' {
+			return "", false
+		}
+	}
+	return name, true
+}
+
+// BreedFolders returns the image folders for a breed: for a main breed, its
+// own folder and its sub-breed folders ("hound" and "hound-afghan", but not
+// "houndx"); for a sub-breed, its one folder ("hound-afghan").
+func BreedFolders(folders []string, main string, sub string) []string {
+	matches := []string{}
+	for _, folder := range folders {
+		if sub != "" {
+			if folder == main+"-"+sub {
+				matches = append(matches, folder)
+			}
+		} else if folder == main || strings.HasPrefix(folder, main+"-") {
+			matches = append(matches, folder)
+		}
+	}
+	return matches
+}
+
+// ParseCount reads a {count} path segment. Only plain digits count; anything
+// else (empty, zero, negative, a sign, letters, too big for an int) gives 1.
+// The result is capped at MaxCount.
+func ParseCount(count string) int {
+	if count == "" || strings.Trim(count, "0123456789") != "" {
+		return 1
+	}
+	i, err := strconv.Atoi(count)
+	if err != nil || i < 1 {
+		return 1
+	}
+	return min(i, MaxCount)
+}
 
 // sliceContainsString checks if a string exists in a slice of strings
 func sliceContainsString(a []string, x string) bool {
@@ -17,7 +74,8 @@ func sliceContainsString(a []string, x string) bool {
 	return false
 }
 
-// GetRandomItemFromSliceString gets a random item from a slice of strings
+// GetRandomItemFromSliceString gets a random item from a slice of strings.
+// The slice must not be empty.
 func GetRandomItemFromSliceString(slice []string) string {
 	// initialize global pseudo random generator
 	rand.Seed(time.Now().Unix())
@@ -135,6 +193,10 @@ func shuffleSlice(slice []string) []string {
 }
 
 func getMultipleRandomItemsFromSliceString(slice []string, amount int) []string {
+	if amount < 0 {
+		amount = 0
+	}
+
 	// shuffle the items
 	slice = shuffleSlice(slice)
 
@@ -147,8 +209,13 @@ func getMultipleRandomItemsFromSliceString(slice []string, amount int) []string 
 	return slice[0:amount]
 }
 
-// ListBreedImageRandom gets a random image from all the master breed images
+// ListBreedImageRandom gets a random image from all the master breed images.
+// It returns an empty slice when there are no images.
 func ListBreedImageRandom(images []string) []string {
+	if len(images) == 0 {
+		return []string{}
+	}
+
 	// pick random image from slice
 	image := GetRandomItemFromSliceString(images)
 
@@ -157,30 +224,7 @@ func ListBreedImageRandom(images []string) []string {
 
 // ListAnyBreedMultiImageRandom gets all images from a random breed, returns {count} images
 func ListAnyBreedMultiImageRandom(slice []string, count string) []string {
-	// string to int
-	i, err := strconv.Atoi(count)
-	if err != nil {
-		// handle error
-		i = 1
-	}
-
-	return getMultipleRandomItemsFromSliceString(slice, i)
-}
-
-// GetBreedFromPathParams returns a breed string based on breed path params array
-func GetBreedFromPathParams(PathParameters map[string]string) string {
-	// the breed from the {breed1} section of url
-	masterBreed := PathParameters["breed1"]
-	// the breed from the {breed2} section of url
-	subBreed := PathParameters["breed2"]
-
-	breed := masterBreed
-
-	if len(subBreed) > 0 {
-		breed = masterBreed + "-" + subBreed
-	}
-
-	return breed
+	return getMultipleRandomItemsFromSliceString(slice, ParseCount(count))
 }
 
 // PrependStringToAllSliceStrings prepends a string to all strings in the slice
