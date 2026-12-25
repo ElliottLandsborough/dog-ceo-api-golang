@@ -1,81 +1,71 @@
 package lib
 
 import (
+	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/aws/aws-lambda-go/events"
-	"github.com/stretchr/testify/assert"
+
+	breed "github.com/ElliottLandsborough/dog-ceo-api-golang/app/libraries/breed"
+	"github.com/ElliottLandsborough/dog-ceo-api-golang/app/libraries/check"
 )
 
-func TestJsonResponse(t *testing.T) {
-	statusCode := 418
-	json := "{ \"name\":\"John\", \"age\":30, \"car\":null }"
+func TestSuccess(t *testing.T) {
+	r := Success([]string{"a", "b"})
+	check.Equal(t, 200, r.StatusCode)
+	check.Equal(t, "application/json", r.Headers["Content-Type"])
+	check.Equal(t, `{"message":["a","b"],"status":"success"}`, r.Body)
 
-	response := jsonResponse(statusCode, json)
-
-	wanted := events.APIGatewayProxyResponse{
-		Headers:    map[string]string{"Content-Type": "application/json"},
-		Body:       json,
-		StatusCode: statusCode,
-	}
-
-	assert.Equal(t, wanted, response)
+	check.Equal(t, `{"message":"a","status":"success"}`, Success("a").Body)
+	check.Equal(t, `{"message":{"hound":["afghan"],"pug":[]},"status":"success"}`, Success(map[string][]string{"pug": {}, "hound": {"afghan"}}).Body)
 }
 
-func TestBreedResponseOneDimensional(t *testing.T) {
-	s := []string{"string1", "string2", "string3", "string4", "string5"}
-	result := BreedResponseOneDimensional(s)
+func TestError(t *testing.T) {
+	r := Error(404, "Not found")
+	check.Equal(t, 404, r.StatusCode)
+	check.Equal(t, `{"status":"error","message":"Not found","code":404}`, r.Body)
 
-	assert.Equal(t, 200, result.StatusCode)
-
-	expectedHeaders := map[string]string{
-		"Content-Type": "application/json",
-	}
-
-	assert.Equal(t, expectedHeaders, result.Headers)
-
-	expectedJSON := `{"message":["string1","string2","string3","string4","string5"],"status":"success"}`
-
-	assert.Equal(t, expectedJSON, result.Body)
+	r = InvalidBreed(404, "nope", "bull%20dog")
+	check.Equal(t, `{"status":"error","message":"nope","code":404,"invalid_breed":"bull%20dog"}`, r.Body)
 }
 
-func TestBreedResponseTwoDimensional(t *testing.T) {
-	s := map[string][]string{
-		"breed1": []string{
-			"subbreed1",
-			"subbreed2",
-		},
-		"breed2": []string{},
-	}
-
-	result := BreedResponseTwoDimensional(s)
-
-	assert.Equal(t, 200, result.StatusCode)
-
-	expectedHeaders := map[string]string{
-		"Content-Type": "application/json",
-	}
-
-	assert.Equal(t, expectedHeaders, result.Headers)
-
-	expectedJSON := `{"message":{"breed1":["subbreed1","subbreed2"],"breed2":[]},"status":"success"}`
-
-	assert.Equal(t, expectedJSON, result.Body)
+func TestNoData(t *testing.T) {
+	r := NoData("No images available")
+	check.Equal(t, 500, r.StatusCode)
+	check.Equal(t, `{"message":"No images available","status":"error"}`, r.Body)
 }
 
-func TestImageResponseOneDimensional(t *testing.T) {
-	s := []string{"string1", "string2", "string3", "string4", "string5"}
-	result := ImageResponseOneDimensional(s)
-
-	assert.Equal(t, 200, result.StatusCode)
-
-	expectedHeaders := map[string]string{
-		"Content-Type": "application/json",
+func TestFromError(t *testing.T) {
+	for _, known := range []error{breed.ErrMainBreedNotFound, breed.ErrSubBreedNotFound, breed.ErrNoSubBreeds} {
+		r := FromError(fmt.Errorf("looking up hound: %w", known))
+		check.Equal(t, 404, r.StatusCode)
+		check.Equal(t, `{"status":"error","message":"`+known.Error()+`","code":404}`, r.Body, "the wrapping text is not shown")
 	}
 
-	assert.Equal(t, expectedHeaders, result.Headers)
+	r := FromError(errors.New("secret bucket name"))
+	check.Equal(t, 500, r.StatusCode)
+	check.Equal(t, `{"status":"error","message":"Internal server error","code":500}`, r.Body)
+}
 
-	expectedJSON := `{"message":["string1","string2","string3","string4","string5"],"status":"success"}`
+func TestWithHeaders(t *testing.T) {
+	cases := map[string]string{
+		"/breeds/list/all":             CachePublic,
+		"/breed/hound/images":          CachePublic,
+		"/breeds/image/random":         CacheNone,
+		"/breed/hound/images/random/3": CacheNone,
+		"/":                            CacheNone,
+		"/nope":                        CacheNone,
+		"/breedsx":                     CacheNone,
+	}
+	for path, want := range cases {
+		r := WithHeaders(Success("x"), path)
+		check.Equal(t, want, r.Headers["Cache-Control"], path)
+		check.Equal(t, "nosniff", r.Headers["X-Content-Type-Options"], path)
+		check.Equal(t, "*", r.Headers["Access-Control-Allow-Origin"], path)
+		check.Equal(t, "application/json", r.Headers["Content-Type"], path)
+	}
 
-	assert.Equal(t, expectedJSON, result.Body)
+	r := WithHeaders(events.APIGatewayProxyResponse{StatusCode: 204}, "/")
+	check.Equal(t, CacheNone, r.Headers["Cache-Control"], "a response with no headers gets them")
 }

@@ -1,0 +1,6 @@
+.git
+.github
+bin
+coverage.txt
+environment_variables.json
+packaged.yaml

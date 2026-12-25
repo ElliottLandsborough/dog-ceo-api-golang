@@ -1,43 +1,42 @@
-ENVSWITCH=dev
+# make deploy
+# -- OR --
+# make ENVIRONMENT=production deploy
+ENVSWITCH = dev
 ifeq ("$(ENVIRONMENT)","production")
-	ENVSWITCH=prod
+	ENVSWITCH = prod
 endif
 
+# The function runs on arm64 (see template.yaml). Override for other
+# targets, e.g. make GOARCH=amd64 compile.
+GOARCH ?= arm64
+STACK = dog-ceo-api-golang-$(ENVSWITCH)-sam
+
+.PHONY: compile deps lint test clean start deploy build fullstart
+
 compile:
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags lambda.norpc -o bin/allBreeds/bootstrap ./app/controllers/allBreeds
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags lambda.norpc -o bin/anyBreedMultiImageRandom/bootstrap ./app/controllers/anyBreedMultiImageRandom
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags lambda.norpc -o bin/breedImageRandom/bootstrap ./app/controllers/breedImageRandom
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags lambda.norpc -o bin/breedImages/bootstrap ./app/controllers/breedImages
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags lambda.norpc -o bin/masterBreeds/bootstrap ./app/controllers/masterBreeds
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags lambda.norpc -o bin/subBreeds/bootstrap ./app/controllers/subBreeds
+	CGO_ENABLED=0 GOOS=linux GOARCH=$(GOARCH) go build -trimpath -ldflags="-s -w" -tags lambda.norpc -o bin/api/bootstrap ./app/controllers/api
 
 deps:
 	go mod download
 
+lint:
+	@test -z "$$(gofmt -l .)" || { echo "Files need gofmt:"; gofmt -l .; exit 1; }
+	go vet ./...
+
 test:
-	GOTOOLCHAIN=go1.25.3+auto go test -v ./... -race -coverprofile=coverage.txt -covermode=atomic
+	go test -v ./... -race -coverprofile=coverage.txt -covermode=atomic
 
 clean:
-	rm -rf ./bin/allBreeds
-	rm -rf ./bin/anyBreedMultiImageRandom
-	rm -rf ./bin/breedImageRandom
-	rm -rf ./bin/breedImages
-	rm -rf ./bin/masterBreeds
-	rm -rf ./bin/subBreeds
+	rm -rf ./bin/api
 
 start:
 	sam local start-api
 	# sam local start-api --env-vars environment_variables.json
 
-sendtoaws:
-	sam package --output-template-file packaged.yaml --s3-bucket dog-ceo-api-golang-$(ENVSWITCH)-sam
-	sam deploy --template-file packaged.yaml --stack-name dog-ceo-api-golang-$(ENVSWITCH)-sam --capabilities CAPABILITY_IAM
+# sam deploy uploads bin/api itself, so there is no separate package step.
+deploy: clean lint test compile
+	sam deploy --template-file template.yaml --s3-bucket $(STACK) --stack-name $(STACK) --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset
 
-# make deploy
-# -- OR --
-# make ENVIRONMENT=production deploy
-deploy: clean test clean compile sendtoaws
-
-build: test compile
+build: lint test compile
 
 fullstart: clean compile test start
