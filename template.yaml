@@ -5,11 +5,34 @@ Description: >
 
   The golang api for https://dog.ceo
 
+Parameters:
+  ImageBucketName:
+    Type: String
+    Default: dog-ceo-stanford-files
+    Description: The S3 bucket holding the breed images, one folder per breed.
+  BucketRegion:
+    Type: String
+    Default: eu-west-1
+    Description: The region of the image bucket.
+  CdnDomainPrefix:
+    Type: String
+    Default: https://images.dog.ceo/breeds/
+    Description: Put in front of each image's key to make its public URL.
+
 Globals:
   Function:
+    Runtime: provided.al2023
+    Architectures:
+      - arm64
+    Handler: bootstrap
     # A cold start lists the whole image bucket (about 20 pages of 1000
     # keys) before answering, so allow more than the usual few seconds.
     Timeout: 15
+    Environment:
+      Variables:
+        IMAGE_BUCKET_NAME: !Ref ImageBucketName
+        BUCKET_REGION: !Ref BucketRegion
+        CDN_DOMAIN_PREFIX: !Ref CdnDomainPrefix
 
 Resources:
   # One function serves every route; app/libraries/api does the routing and
@@ -18,9 +41,13 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: bin/api/
-      Handler: bootstrap
-      Runtime: provided.al2023
-      Role: arn:aws:iam::633322954385:role/dog-ceo-api-golang-dev-sam
+      # The function only lists the image bucket. SAM makes the role and
+      # adds the basic Lambda permissions for writing logs.
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: s3:ListBucket
+              Resource: !Sub arn:${AWS::Partition}:s3:::${ImageBucketName}
       Events:
         Root:
           Type: Api
@@ -32,9 +59,8 @@ Resources:
           Properties:
             Path: /{proxy+}
             Method: ANY
-      Environment:
-        Variables:
-          IMAGE_BUCKET_NAME: "dog-ceo-stanford-files"
-          FILE_BUCKET_NAME: "dog-ceo-api-static-content-dev"
-          BUCKET_REGION: "eu-west-1"
-          CDN_DOMAIN_PREFIX: "https://images.dog.ceo/breeds/"
+
+Outputs:
+  ApiUrl:
+    Description: The API's base URL; append a route such as breeds/list/all.
+    Value: !Sub https://${ServerlessRestApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/Prod/

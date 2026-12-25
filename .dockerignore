@@ -1,0 +1,7 @@
+.git
+.github
+.circleci
+bin
+coverage.txt
+environment_variables.json
+packaged.yaml

@@ -9,14 +9,21 @@ jobs:
           method: blobless
       - restore_cache:
           keys:
-            - go-mod-v4-{{ checksum "go.sum" }}
+            - go-mod-v5-{{ checksum "go.sum" }}
       - run:
-          name: Install Dependencies
-          command: go get ./...
+          name: Download modules
+          command: make deps
       - save_cache:
-          key: go-mod-v4-{{ checksum "go.sum" }}
+          key: go-mod-v5-{{ checksum "go.sum" }}
           paths:
-            - "/go/pkg/mod"
+            # cimg/go keeps GOPATH in the home directory, not /go.
+            - ~/go/pkg/mod
+      - run:
+          name: Lint
+          command: make lint
       - run:
           name: Run tests
           command: make test
+      - run:
+          name: Compile
+          command: make compile

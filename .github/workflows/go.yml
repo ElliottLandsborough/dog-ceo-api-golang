@@ -1,5 +1,10 @@
 name: Go
-on: [push]
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -7,16 +12,23 @@ jobs:
     environment: Build secrets
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Setup Go
-        uses: actions/setup-go@v4
+        # Also caches the module download, keyed on go.sum.
+        uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - name: Install dependencies
-        run: go get ./...
+      - name: Download modules
+        run: make deps
+      - name: Lint
+        run: make lint
       - name: Run tests
         run: make test
+      - name: Compile
+        run: make compile
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v4-beta
+        uses: codecov/codecov-action@v7
+        with:
+          files: coverage.txt
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
